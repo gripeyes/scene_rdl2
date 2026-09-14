@@ -337,6 +337,7 @@ TestSceneContext::testSceneVariables()
     CPPUNIT_ASSERT(constContext.getSceneVariables().get(SceneVariables::sCheckpointTimeCap) == 0.0f);
     CPPUNIT_ASSERT(constContext.getSceneVariables().get(SceneVariables::sResumableOutput) == false);
     CPPUNIT_ASSERT(constContext.getSceneVariables().get(SceneVariables::sResumeRender) == false);
+    CPPUNIT_ASSERT(constContext.getSceneVariables().get(SceneVariables::sSceneScaleKey) == 1.0f);
 
     // Try changing them.
     context.getSceneVariables().beginUpdate();
@@ -419,4 +420,3 @@ TestSceneContext::testCreateObjectFailure()
 } // namespace unittest
 } // namespace rdl2
 } // namespace scene_rdl2
-
