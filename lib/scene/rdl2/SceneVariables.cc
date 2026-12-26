@@ -606,6 +606,9 @@ SceneObjectInterface SceneVariables::declare(SceneClass& sceneClass)
     sceneClass.setEnumValue(sPixelFilterType, 0, "box");
     sceneClass.setEnumValue(sPixelFilterType, 1, "cubic b-spline");
     sceneClass.setEnumValue(sPixelFilterType, 2, "quadratic b-spline");
+    sceneClass.setEnumValue(sPixelFilterType, 3, "triangle");
+    sceneClass.setEnumValue(sPixelFilterType, 4, "gaussian");
+    sceneClass.setEnumValue(sPixelFilterType, 5, "blackman-harris");
     sceneClass.setMetadata(sPixelFilterType,
         SceneClass::sComment,
         "The type of filter used for filter importance sampling. A box filter with a width of 1 is analogous to "

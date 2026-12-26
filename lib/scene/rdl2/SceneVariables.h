@@ -22,7 +22,10 @@ enum class PixelFilterType
 {
     box = 0,
     cubicBSpline = 1,
-    quadraticBSpline = 2
+    quadraticBSpline = 2,
+    triangle = 3,
+    gaussian = 4,
+    blackmanHarris = 5
 };
 
 enum class TaskDistributionType : int
