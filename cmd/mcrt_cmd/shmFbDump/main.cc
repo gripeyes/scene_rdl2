@@ -23,9 +23,9 @@ float
 h16tof32(const unsigned short h)
 {
 #if defined(__ARM_NEON__)
-	float output;
-	vst1q_f32(&output, vcvt_f32_f16(vld1_u16(&h)));
-	return output;
+    __fp16 input;
+    std::memcpy(static_cast<void *>(&input), static_cast<const void *>(&h), sizeof(input));
+    return static_cast<float>(input);
 #else
     return _cvtsh_ss(h); // Convert half 16bit float to full 32bit float
 #endif
