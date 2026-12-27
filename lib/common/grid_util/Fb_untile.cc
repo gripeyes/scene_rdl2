@@ -781,6 +781,20 @@ Fb::f2HeatMapCol255(const float v, const bool isSrgb, unsigned char rgb[3]) cons
 
 //---------------------------------------------------------------------------------------------------------------    
 
+// A reference AOV can arrive before its pixels, or survive a frame reset.
+// Use the existing unavailable-output result until its buffer is active.
+static bool
+referenceReady(const Fb& fb, FbReferenceType type)
+{
+    switch (type) {
+    case FbReferenceType::BEAUTY_AUX:
+    case FbReferenceType::ALPHA_AUX: return fb.getRenderBufferOddStatus();
+    case FbReferenceType::HEAT_MAP: return fb.getHeatMapStatus();
+    case FbReferenceType::WEIGHT: return fb.getWeightBufferStatus();
+    default: return true;
+    }
+}
+
 void
 Fb::untileRenderOutputMain(const FbAovShPtr &fbAov,
                            const bool isSrgb,
@@ -789,7 +803,7 @@ Fb::untileRenderOutputMain(const FbAovShPtr &fbAov,
                            const bool closestFilterDepthOutput,
                            UCArray &rgbFrame) const // pixTotal * 3 channel
 {
-    if (!fbAov->getStatus()) return; // just in case
+    if (!fbAov->getStatus() || !referenceReady(*this, fbAov->getReferenceType())) return; // just in case
 
     untileExecMain<(bool)UNTILE_TIMING_TEST_UC_RENDEROUTPUT>
         ([&]() {
@@ -828,7 +842,7 @@ Fb::untileRenderOutputMain(const FbAovShPtr &fbAov,
                            const bool closestFilterDepthOutput,
                            FArray &data) const
 {
-    if (!fbAov->getStatus()) return 0; // just in case
+    if (!fbAov->getStatus() || !referenceReady(*this, fbAov->getReferenceType())) return 0; // just in case
 
     int numChan = 0;
     untileExecMain<(bool)UNTILE_TIMING_TEST_F_RENDEROUTPUT>
@@ -883,7 +897,7 @@ Fb::untileRenderOutputMainF4(const FbAovShPtr &fbAov,
                              const bool closestFilterDepthOutput,
                              FArray &data) const
 {
-    if (!fbAov->getStatus()) return 0; // just in case
+    if (!fbAov->getStatus() || !referenceReady(*this, fbAov->getReferenceType())) return 0; // just in case
 
     int numChan = 0;
     untileExecMain<(bool)UNTILE_TIMING_TEST_F4_RENDEROUTPUT>
