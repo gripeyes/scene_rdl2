@@ -192,10 +192,13 @@ private:
     void unpackLayerValue(ValueContainerDeq &vContainerDeq, BinaryReaderLayerUnpackStrings &layerStrVectors,
                           ValueContainerUtil::ValueType valueType, const std::string &attrName) const;
 
-    // Generate attribute key
-    template <typename T> AttributeKey<T> keyGen(bool transientEncoding, int attrId, std::string &attrName,
-                                                 const SceneClass &sceneClass) const {
-        return (transientEncoding)? AttributeKey<T>(*(sceneClass.mAttributes[attrId])): sceneClass.getAttributeKey<T>(attrName);
+    const Attribute& resolveAttribute(const SceneClass& sceneClass, bool transientEncoding,
+                                      int attrId, const std::string& attrName) const;
+
+    template <typename T> AttributeKey<T> keyGen(bool transientEncoding, int attrId,
+                                                const std::string& attrName, const SceneClass& sceneClass) const
+    {
+        return AttributeKey<T>(resolveAttribute(sceneClass, transientEncoding, attrId, attrName));
     }
 
     // The SceneContext we're decoding data into.

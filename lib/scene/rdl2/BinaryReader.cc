@@ -296,6 +296,21 @@ BinaryReader::unpackLayer(BinaryReaderLayerUnpackStrings &layerStrVectors, Layer
     }
 }
 
+const Attribute&
+BinaryReader::resolveAttribute(const SceneClass& sceneClass, bool transientEncoding,
+                               int attrId, const std::string& attrName) const
+{
+    if (!transientEncoding) {
+        return *sceneClass.getAttribute(attrName);
+    }
+    if (attrId < 0 || static_cast<size_t>(attrId) >= sceneClass.mAttributes.size() ||
+        !sceneClass.mAttributes[attrId]) {
+        throw except::KeyError(util::buildString("No transient attribute at index ", attrId,
+                                                " on SceneClass '", sceneClass.getName(), "'."));
+    }
+    return *sceneClass.mAttributes[attrId];
+}
+
 void
 BinaryReader::unpackSceneObject(ValueContainerDeq &vContainerDeq, SceneObject& sceneObject) const
 {
@@ -325,13 +340,17 @@ BinaryReader::unpackSceneObject(ValueContainerDeq &vContainerDeq, SceneObject& s
             unsigned char uc;
             vContainerDeq.deqUChar(uc);
             timeMax = static_cast<int>(uc);
+            if (timeMax >= NUM_TIMESTEPS) {
+                throw except::RuntimeError(util::buildString(sceneObject.getName(),
+                    ": invalid binary attribute timestep count ", timeMax + 1));
+            }
         }
         do {
             try {
                 if (sceneObject.isA<Layer>()) {
                     const SceneClass& sceneClass = sceneObject.getSceneClass();
                     const std::string &attrName =
-                        (transientEncoding)? sceneClass.mAttributes[attributeId]->getName(): attributeName;
+                        transientEncoding ? resolveAttribute(sceneClass, true, attributeId, attributeName).getName() : attributeName;
                     unpackLayerValue(vContainerDeq, layerStrVectors, valueType, attrName);
                 } else {
                     unpackValue(vContainerDeq, sceneObject, valueType, transientEncoding, attributeId, attributeName);
@@ -339,7 +358,7 @@ BinaryReader::unpackSceneObject(ValueContainerDeq &vContainerDeq, SceneObject& s
             } catch (except::KeyError& e) {
                 // No attribute with that name.
                 std::string msg = util::buildString(sceneObject.getName(), ": ", e.what());
-                if (mWarningsAsErrors) {
+                if (transientEncoding || mWarningsAsErrors) {
                     throw except::KeyError(msg); // Rethrow with more information.
                 } else {
                     logging::Logger::warn(msg);
@@ -347,7 +366,7 @@ BinaryReader::unpackSceneObject(ValueContainerDeq &vContainerDeq, SceneObject& s
             } catch (except::TypeError& e) {
                 // Type mismatch.
                 std::string msg = util::buildString(sceneObject.getName(), ": ", e.what());
-                if (mWarningsAsErrors) {
+                if (transientEncoding || mWarningsAsErrors) {
                     throw except::TypeError(msg); // Rethrow with more information.
                 } else {
                     logging::Logger::warn(msg);
@@ -390,35 +409,35 @@ BinaryReader::unpackSceneObject(ValueContainerDeq &vContainerDeq, SceneObject& s
             vContainerDeq.deqString(objName);
 
             if (!sceneObject.isA<Layer>()) {
+                const Attribute& attribute = resolveAttribute(sceneObject.getSceneClass(), transientEncoding,
+                                                              attributeId, attributeName);
                 SceneObject *targetObject = nullptr;
                 if (!klassName.empty() && !objName.empty()) {
                     targetObject = mContext.createSceneObject(klassName, objName);
                 }
-
-                // Set the binding.
-                size_t index = 0;
-                if (!transientEncoding) {
-                    const SceneClass& sceneClass = sceneObject.getSceneClass();
-                    const Attribute* attribute = sceneClass.getAttribute(attributeName);
-                    index = attribute->mIndex;
-                } else {
-                    index = attributeId;
+                // Full snapshots include null binding slots for non-bindable attributes.
+                if (attribute.isBindable()) {
+                    sceneObject.setBinding(attribute, targetObject);
+                } else if (targetObject) {
+                    throw except::TypeError(util::buildString("Attribute '", attribute.getName(),
+                                                            "' is not bindable."));
                 }
-
-                sceneObject.mBindings[index] = targetObject;
-                sceneObject.mBindingSetMask.set(index, true);
-                sceneObject.mBindingUpdateMask.set(index, true);
-                sceneObject.mDirty = true;
             }
 
         } catch (except::KeyError& e) {
             // No attribute with that name.
             std::string msg = util::buildString(sceneObject.getName(), ": ", e.what());
-            if (mWarningsAsErrors) {
+            if (transientEncoding || mWarningsAsErrors) {
                 throw except::KeyError(msg); // Rethrow with more information.
             } else {
                 Logger::warn(msg);
             }
+        } catch (except::TypeError& e) {
+            std::string msg = util::buildString(sceneObject.getName(), ": ", e.what());
+            if (transientEncoding || mWarningsAsErrors) {
+                throw except::TypeError(msg);
+            }
+            Logger::warn(msg);
         } catch (except::IoError& e) {
             // Couldn't load DSO.
             std::string msg = util::buildString(sceneObject.getName(), ": ", e.what());
@@ -445,7 +464,11 @@ BinaryReader::unpackValue(ValueContainerDeq &vContainerDeq,
         vContainerDeq.deqUChar(uc);
         timestepInt = static_cast<int>(uc);
     }
-    AttributeTimestep timestep = static_cast<AttributeTimestep>(static_cast<int>(timestepInt));
+    if (timestepInt >= NUM_TIMESTEPS) {
+        throw except::RuntimeError(util::buildString(sceneObject.getName(),
+            ": invalid binary attribute timestep ", timestepInt));
+    }
+    AttributeTimestep timestep = static_cast<AttributeTimestep>(timestepInt);
 
     const SceneClass& sceneClass = sceneObject.getSceneClass();
 
@@ -659,8 +682,9 @@ BinaryReader::unpackValue(ValueContainerDeq &vContainerDeq,
                         SceneObjectIndexable(vec.begin(), vec.end()));
     } break;
 
-    default : {
-    } break;
+    default:
+        throw except::RuntimeError(util::buildString("Unsupported binary attribute value type ",
+                                                   static_cast<int>(valueType)));
     }
 }
 
@@ -717,8 +741,9 @@ BinaryReader::unpackLayerValue(ValueContainerDeq &vContainerDeq,
         }
     } break;
 
-    default : {
-    } break;
+    default:
+        throw except::RuntimeError(util::buildString("Unsupported binary attribute value type ",
+                                                   static_cast<int>(valueType)));
     }
 }
 

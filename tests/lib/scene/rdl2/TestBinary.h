@@ -24,6 +24,7 @@ public:
 
     /// Test transient encoding for minor data compression and decoding performance.
     void testTransientEncoding();
+    void testAttributeSchemaMismatch();
 
     /// Test delta encoding for major data compression.
     void testDeltaEncoding();
@@ -35,6 +36,7 @@ public:
     CPPUNIT_TEST_SUITE(TestBinary);
     CPPUNIT_TEST(testRoundtrip);
     CPPUNIT_TEST(testTransientEncoding);
+    CPPUNIT_TEST(testAttributeSchemaMismatch);
     CPPUNIT_TEST(testDeltaEncoding);
     CPPUNIT_TEST(testNullReferences);
     CPPUNIT_TEST_SUITE_END();
