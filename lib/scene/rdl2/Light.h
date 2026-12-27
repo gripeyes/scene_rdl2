@@ -60,6 +60,7 @@ public:
     static AttributeKey<Int> sTextureFilterKey;
 
     static AttributeKey<String> sTextureKey;
+    static AttributeKey<String> sSourceColorSpaceKey;
     static AttributeKey<Rgb> sSaturationKey;
     static AttributeKey<Rgb> sContrastKey;
     static AttributeKey<Rgb> sGammaKey;
