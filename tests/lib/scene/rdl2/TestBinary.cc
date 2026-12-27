@@ -10,11 +10,13 @@
 #include <scene_rdl2/scene/rdl2/SceneClass.h>
 #include <scene_rdl2/scene/rdl2/SceneContext.h>
 #include <scene_rdl2/scene/rdl2/SceneObject.h>
+#include <scene_rdl2/scene/rdl2/ValueContainerEnq.h>
 
 #include <scene_rdl2/common/except/exceptions.h>
 
 #include <cppunit/extensions/HelperMacros.h>
 
+#include <iterator>
 #include <string>
 
 namespace scene_rdl2 {
@@ -569,6 +571,74 @@ TestBinary::testDeltaEncoding()
         CPPUNIT_ASSERT_DOUBLES_EQUAL(99.99f,
             readContext3.getSceneObject("/seq/shot/teapot")->get(fakenessKey), 0.0001f);
     );
+}
+
+void
+TestBinary::testAttributeSchemaMismatch()
+{
+    const auto makeUpdate = [](bool transient, int attributeIndex,
+                               const std::string& attributeName, std::string& manifest, std::string& payload) {
+        ValueContainerEnq record(&payload);
+        record.enqString("SceneVariables");
+        record.enqString("__SceneVariables__");
+        record.enqAttributeType(TYPE_VEC3F_VECTOR);
+        record.enqBool(transient);
+        if (transient) {
+            record.enqInt(attributeIndex);
+        } else {
+            record.enqString(attributeName);
+        }
+        record.enqUChar(0);
+        record.enqUChar(TIMESTEP_BEGIN);
+        record.enqVec3fVector(Vec3fVector{Vec3f(1.f, 2.f, 3.f)});
+        // This valid named attribute must survive a skipped name or type.
+        record.enqAttributeType(TYPE_INT);
+        record.enqBool(false);
+        record.enqString("pixel_samples");
+        record.enqUChar(0);
+        record.enqUChar(TIMESTEP_BEGIN);
+        record.enqInt(3);
+        record.enqAttributeType(TYPE_UNKNOWN);
+        record.enqBool(false);
+        record.finalize();
+
+        ValueContainerEnq index(&manifest);
+        index.enqVLSizeT(1);
+        index.enqVLUInt(BinaryReader::SCENE_OBJECT_2);
+        index.enqVLSizeT(payload.size());
+        index.finalize();
+    };
+
+    SceneContext context;
+    BinaryReader reader(context);
+    const auto& sceneClass = context.getSceneVariables().getSceneClass();
+    int pixelSamplesIndex = 0;
+    auto attr = sceneClass.beginAttributes();
+    while (attr != sceneClass.endAttributes() && (*attr)->getName() != "pixel_samples") {
+        ++attr;
+        ++pixelSamplesIndex;
+    }
+    CPPUNIT_ASSERT(attr != sceneClass.endAttributes());
+    const int missingIndex = static_cast<int>(std::distance(sceneClass.beginAttributes(), sceneClass.endAttributes()));
+
+    std::string manifest, payload;
+    makeUpdate(true, missingIndex, "", manifest, payload);
+    CPPUNIT_ASSERT_THROW(reader.fromBytes(manifest, payload), except::KeyError);
+
+    manifest.clear();
+    payload.clear();
+    makeUpdate(true, pixelSamplesIndex, "", manifest, payload);
+    CPPUNIT_ASSERT_THROW(reader.fromBytes(manifest, payload), except::TypeError);
+
+    for (const std::string name : {"obsolete_attribute", "pixel_samples"}) {
+        manifest.clear();
+        payload.clear();
+        makeUpdate(false, 0, name, manifest, payload);
+        SceneContext freshContext;
+        BinaryReader freshReader(freshContext);
+        CPPUNIT_ASSERT_NO_THROW(freshReader.fromBytes(manifest, payload));
+        CPPUNIT_ASSERT_EQUAL(3, freshContext.getSceneVariables().get(SceneVariables::sPixelSamplesSqrt));
+    }
 }
 
 void
