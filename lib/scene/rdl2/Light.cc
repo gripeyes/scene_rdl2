@@ -27,6 +27,7 @@ AttributeKey<Bool>   Light::sRayTerminationKey;
 AttributeKey<Int>    Light::sTextureFilterKey;
 
 AttributeKey<String> Light::sTextureKey;
+AttributeKey<String> Light::sSourceColorSpaceKey;
 AttributeKey<Rgb>    Light::sSaturationKey;
 AttributeKey<Rgb>    Light::sContrastKey;
 AttributeKey<Rgb>    Light::sGammaKey;
@@ -178,6 +179,12 @@ Light::declare(SceneClass& sceneClass)
         "hits the light, and for building a lookup-table-based auxilliary data structure used for "
         "distributing light samples over the texture.");
 
+    sSourceColorSpaceKey = sceneClass.declareAttribute<String>("source_color_space", "auto");
+    sceneClass.setMetadata(sSourceColorSpaceKey, "label", "Source Color Space");
+    sceneClass.setMetadata(sSourceColorSpaceKey, SceneClass::sComment,
+        "Set an OCIO input color space for the light texture. Auto uses the legacy texture behavior. "
+        "Use scene_linear for a texture in the render color space or raw to bypass conversion.");
+
     sSaturationKey = sceneClass.declareAttribute<Rgb>("saturation", Rgb(1.0f));
     sceneClass.setMetadata(sSaturationKey, SceneClass::sComment,
         "Per-channel saturation used in color-correcting the light's texture, if one is present. "
@@ -312,6 +319,7 @@ Light::declare(SceneClass& sceneClass)
     sceneClass.setGroup("Properties", sLabel);
 
     sceneClass.setGroup("Map", sTextureKey);
+    sceneClass.setGroup("Map", sSourceColorSpaceKey);
     sceneClass.setGroup("Map", sSaturationKey);
     sceneClass.setGroup("Map", sContrastKey);
     sceneClass.setGroup("Map", sGammaKey);
