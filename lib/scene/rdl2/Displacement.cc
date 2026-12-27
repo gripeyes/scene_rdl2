@@ -15,6 +15,7 @@ namespace scene_rdl2 {
 namespace rdl2 {
 
 AttributeKey<Float> Displacement::sBoundPadding;
+AttributeKey<Bool> Displacement::sAutobump;
 
 Displacement::Displacement(const SceneClass& sceneClass, const std::string& name) :
     Parent(sceneClass, name),
@@ -44,6 +45,13 @@ Displacement::declare(SceneClass& sceneClass)
         "frustum but the displacement stretch out of the original "
         "object bounding box (pre-displacement). Setting the bound padding "
         "too large will consume more memory and tessellation time.");
+
+    sAutobump = sceneClass.declareAttribute<Bool>("autobump", false);
+    sceneClass.setMetadata(sAutobump, "label", "autobump");
+    sceneClass.setMetadata(sAutobump, "comment",
+        "Shade the displacement detail that is finer than the mesh as bump. "
+        "Costs three displacement evaluations per shaded point and "
+        "24 more bytes per vertex.");
 
     return interface | INTERFACE_DISPLACEMENT;
 }

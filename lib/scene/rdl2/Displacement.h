@@ -54,6 +54,7 @@ public:
 
     // Attributes common to all Displacement objects
     static AttributeKey<Float> sBoundPadding;
+    static AttributeKey<Bool> sAutobump;
 };
 
 template <>
