@@ -285,10 +285,7 @@ Fb::untileRenderOutput(const int aovId,
 {
     FbAovShPtr fbAov;
     if (!getAov2(aovId, fbAov)) {
-        unsigned dataSize = 0;
-        if (roi) dataSize = roi->width() * roi->height() * 3;
-        else     dataSize = getWidth() * getHeight() * 3;
-        memset(static_cast<void *>(rgbFrame.data()), 0x0, dataSize);
+        rgbFrame.assign(roi ? size_t(roi->width()) * roi->height() * 3 : size_t(getWidth()) * getHeight() * 3, 0);
         return;
     }
 
@@ -305,10 +302,7 @@ Fb::untileRenderOutput(const std::string &aovName,
 {
     FbAovShPtr fbAov;
     if (!getAov2(aovName, fbAov)) {
-        unsigned dataSize = 0;
-        if (roi) dataSize = roi->width() * roi->height() * 3;
-        else     dataSize = getWidth() * getHeight() * 3;
-        memset(static_cast<void *>(rgbFrame.data()), 0x0, dataSize);
+        rgbFrame.assign(roi ? size_t(roi->width()) * roi->height() * 3 : size_t(getWidth()) * getHeight() * 3, 0);
         return;
     }
 
@@ -803,7 +797,10 @@ Fb::untileRenderOutputMain(const FbAovShPtr &fbAov,
                            const bool closestFilterDepthOutput,
                            UCArray &rgbFrame) const // pixTotal * 3 channel
 {
-    if (!fbAov->getStatus() || !referenceReady(*this, fbAov->getReferenceType())) return; // just in case
+    if (!fbAov->getStatus() || !referenceReady(*this, fbAov->getReferenceType())) {
+        rgbFrame.assign(roi ? size_t(roi->width()) * roi->height() * 3 : size_t(getWidth()) * getHeight() * 3, 0);
+        return;
+    }
 
     untileExecMain<(bool)UNTILE_TIMING_TEST_UC_RENDEROUTPUT>
         ([&]() {
