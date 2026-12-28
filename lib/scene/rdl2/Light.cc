@@ -304,6 +304,24 @@ Light::declare(SceneClass& sceneClass)
     sceneClass.setMetadata(sVisibleMirrorTransmission, SceneClass::sComment,
         "Whether the light is visible in miror transmission (refraction).");
 
+    // These have no static key. The renderer looks them up by name.
+    const auto diffuseMultiplierKey = sceneClass.declareAttribute<Float>("diffuse_multiplier", 1.0f);
+    sceneClass.setMetadata(diffuseMultiplierKey, "label", "diffuse multiplier");
+    sceneClass.setMetadata(diffuseMultiplierKey, SceneClass::sComment,
+        "Scales the light in the diffuse and subsurface response of materials. This is not physical. "
+        "Volumes are not affected.");
+    const auto specularMultiplierKey = sceneClass.declareAttribute<Float>("specular_multiplier", 1.0f);
+    sceneClass.setMetadata(specularMultiplierKey, "label", "specular multiplier");
+    sceneClass.setMetadata(specularMultiplierKey, SceneClass::sComment,
+        "Scales the light in the glossy and mirror response of materials. This is not physical. "
+        "Volumes are not affected.");
+
+    const auto shadowColorKey = sceneClass.declareAttribute<Rgb>("shadow_color", Rgb(0.0f));
+    sceneClass.setMetadata(shadowColorKey, "label", "shadow color");
+    sceneClass.setMetadata(shadowColorKey, SceneClass::sComment,
+        "Scales the light that still arrives where its shadow falls. Black is a physical shadow. "
+        "Volumes do not receive colored shadows.");
+
     // Grouping the attributes - the order of the attributes should be the same as how they are defined.
     sceneClass.setGroup("Properties", sMbKey);
     sceneClass.setGroup("Properties", sOnKey);
@@ -311,6 +329,9 @@ Light::declare(SceneClass& sceneClass)
     sceneClass.setGroup("Properties", sColorKey);
     sceneClass.setGroup("Properties", sIntensityKey);
     sceneClass.setGroup("Properties", sExposureKey);
+    sceneClass.setGroup("Properties", diffuseMultiplierKey);
+    sceneClass.setGroup("Properties", specularMultiplierKey);
+    sceneClass.setGroup("Properties", shadowColorKey);
     sceneClass.setGroup("Properties", sMaxShadowDistanceKey);
     sceneClass.setGroup("Properties", sMinShadowDistanceKey);
     sceneClass.setGroup("Properties", sPresenceShadowsKey);
