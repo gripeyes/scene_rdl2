@@ -315,6 +315,12 @@ Light::declare(SceneClass& sceneClass)
     sceneClass.setMetadata(specularMultiplierKey, SceneClass::sComment,
         "Scales the light in the glossy and mirror response of materials. This is not physical. "
         "Volumes are not affected.");
+    const auto volumeMultiplierKey = sceneClass.declareAttribute<Float>("volume_multiplier", 1.0f);
+    sceneClass.setMetadata(volumeMultiplierKey, "label", "volume amount");
+    sceneClass.setMetadata(volumeMultiplierKey, "min", "0.0");
+    sceneClass.setMetadata(volumeMultiplierKey, SceneClass::sComment,
+        "Scales this light's contribution to single and multiple volume scattering. "
+        "Set to 0 to turn off this contribution or 1 to use the light's normal contribution.");
 
     const auto shadowColorKey = sceneClass.declareAttribute<Rgb>("shadow_color", Rgb(0.0f));
     sceneClass.setMetadata(shadowColorKey, "label", "shadow color");
@@ -331,6 +337,7 @@ Light::declare(SceneClass& sceneClass)
     sceneClass.setGroup("Properties", sExposureKey);
     sceneClass.setGroup("Properties", diffuseMultiplierKey);
     sceneClass.setGroup("Properties", specularMultiplierKey);
+    sceneClass.setGroup("Properties", volumeMultiplierKey);
     sceneClass.setGroup("Properties", shadowColorKey);
     sceneClass.setGroup("Properties", sMaxShadowDistanceKey);
     sceneClass.setGroup("Properties", sMinShadowDistanceKey);
