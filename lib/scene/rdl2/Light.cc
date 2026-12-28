@@ -317,6 +317,7 @@ Light::declare(SceneClass& sceneClass)
         "Volumes are not affected.");
     const auto volumeMultiplierKey = sceneClass.declareAttribute<Float>("volume_multiplier", 1.0f);
     sceneClass.setMetadata(volumeMultiplierKey, "label", "volume amount");
+    sceneClass.setMetadata(volumeMultiplierKey, "display name", "Volume Amount");
     sceneClass.setMetadata(volumeMultiplierKey, "min", "0.0");
     sceneClass.setMetadata(volumeMultiplierKey, SceneClass::sComment,
         "Scales this light's contribution to single and multiple volume scattering. "
